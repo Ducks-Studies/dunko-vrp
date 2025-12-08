@@ -1,5 +1,3 @@
-MySQL = module("vrp_mysql", "MySQL")
-
 local Proxy = module("lib/Proxy")
 local Tunnel = module("lib/Tunnel")
 local Lang = module("lib/Lang")
@@ -47,130 +45,106 @@ vRP.user_tmp_tables = {} -- user tmp data tables (logger storage, not saved)
 vRP.user_sources = {} -- user sources 
 -- queries
 Citizen.CreateThread(function()
-    Wait(1000) -- Wait for GHMatti to Initialize
-    MySQL.SingleQuery([[
-    CREATE TABLE IF NOT EXISTS vrp_users(
-    id INTEGER AUTO_INCREMENT,
-    last_login VARCHAR(100),
-    whitelisted BOOLEAN,
-    banned BOOLEAN,
-    bantime VARCHAR(100) NOT NULL DEFAULT "",
-    banreason VARCHAR(1000) NOT NULL DEFAULT "",
-    banadmin VARCHAR(100) NOT NULL DEFAULT "",
-    CONSTRAINT pk_user PRIMARY KEY(id)
-    );
-    ]])
-    MySQL.SingleQuery([[
-    CREATE TABLE IF NOT EXISTS vrp_user_ids (
-    identifier VARCHAR(100) NOT NULL,
-    user_id INTEGER,
-    banned BOOLEAN,
-    CONSTRAINT pk_user_ids PRIMARY KEY(identifier)
-    );
-    ]])
-    MySQL.SingleQuery([[
-    CREATE TABLE IF NOT EXISTS vrp_user_tokens (
-    token VARCHAR(200),
-    user_id INTEGER,
-    banned BOOLEAN  NOT NULL DEFAULT 0,
-    CONSTRAINT pk_user_tokens PRIMARY KEY(token)
-    );
-    ]])
-    MySQL.SingleQuery([[
-    CREATE TABLE IF NOT EXISTS vrp_user_data(
-    user_id INTEGER,
-    dkey VARCHAR(100),
-    dvalue TEXT,
-    CONSTRAINT pk_user_data PRIMARY KEY(user_id,dkey),
-    CONSTRAINT fk_user_data_users FOREIGN KEY(user_id) REFERENCES vrp_users(id) ON DELETE CASCADE
-    );
-    ]])
-    MySQL.SingleQuery([[
-    CREATE TABLE IF NOT EXISTS vrp_srv_data(
-    dkey VARCHAR(100),
-    dvalue TEXT,
-    CONSTRAINT pk_srv_data PRIMARY KEY(dkey)
-    );
-    ]])
-    MySQL.SingleQuery([[
-    CREATE TABLE IF NOT EXISTS vrp_user_moneys(
-    user_id INTEGER,
-    wallet INTEGER,
-    bank INTEGER,
-    CONSTRAINT pk_user_moneys PRIMARY KEY(user_id),
-    CONSTRAINT fk_user_moneys_users FOREIGN KEY(user_id) REFERENCES vrp_users(id) ON DELETE CASCADE
-    );
-    ]])
-    MySQL.SingleQuery([[
-    CREATE TABLE IF NOT EXISTS vrp_user_business(
-    user_id INTEGER,
-    name VARCHAR(30),
-    description TEXT,
-    capital INTEGER,
-    laundered INTEGER,
-    reset_timestamp INTEGER,
-    CONSTRAINT pk_user_business PRIMARY KEY(user_id),
-    CONSTRAINT fk_user_business_users FOREIGN KEY(user_id) REFERENCES vrp_users(id) ON DELETE CASCADE
-    );
-    ]])
-    MySQL.SingleQuery([[
-    CREATE TABLE IF NOT EXISTS vrp_user_vehicles(
-    user_id INTEGER,
-    vehicle VARCHAR(100),
-    vehicle_plate varchar(255) NOT NULL,
-    rented BOOLEAN NOT NULL DEFAULT 0,
-    rentedid varchar(200) NOT NULL DEFAULT '',
-    rentedtime varchar(2048) NOT NULL DEFAULT '',
-    CONSTRAINT pk_user_vehicles PRIMARY KEY(user_id,vehicle),
-    CONSTRAINT fk_user_vehicles_users FOREIGN KEY(user_id) REFERENCES vrp_users(id) ON DELETE CASCADE
-    );
-    ]])
-    MySQL.SingleQuery([[
-    CREATE TABLE IF NOT EXISTS vrp_user_homes(
-    user_id INTEGER,
-    home VARCHAR(100),
-    number INTEGER,
-    CONSTRAINT pk_user_homes PRIMARY KEY(user_id),
-    CONSTRAINT fk_user_homes_users FOREIGN KEY(user_id) REFERENCES vrp_users(id) ON DELETE CASCADE,
-    UNIQUE(home,number)
-    );
-    ]])
-    MySQL.SingleQuery([[
-    CREATE TABLE IF NOT EXISTS vrp_user_identities(
-    user_id INTEGER,
-    registration VARCHAR(100),
-    phone VARCHAR(100),
-    firstname VARCHAR(100),
-    name VARCHAR(100),
-    age INTEGER,
-    CONSTRAINT pk_user_identities PRIMARY KEY(user_id),
-    CONSTRAINT fk_user_identities_users FOREIGN KEY(user_id) REFERENCES vrp_users(id) ON DELETE CASCADE,
-    INDEX(registration),
-    INDEX(phone)
-    );
-    ]])
-    MySQL.SingleQuery([[
-    CREATE TABLE IF NOT EXISTS vrp_warnings (
-    warning_id INT AUTO_INCREMENT,
-    user_id INT,
-    warning_type VARCHAR(25),
-    duration INT,
-    admin VARCHAR(100),
-    warning_date DATE,
-    reason VARCHAR(2000),
-    PRIMARY KEY (warning_id)
-    )
-    ]])
-    MySQL.SingleQuery("ALTER TABLE vrp_users ADD IF NOT EXISTS bantime varchar(100) NOT NULL DEFAULT '';")
-    MySQL.SingleQuery("ALTER TABLE vrp_users ADD IF NOT EXISTS banreason varchar(100) NOT NULL DEFAULT '';")
-    MySQL.SingleQuery("ALTER TABLE vrp_users ADD IF NOT EXISTS banadmin varchar(100) NOT NULL DEFAULT ''; ")
-    MySQL.SingleQuery("ALTER TABLE vrp_user_vehicles ADD IF NOT EXISTS rented BOOLEAN NOT NULL DEFAULT 0;")
-    MySQL.SingleQuery("ALTER TABLE vrp_user_vehicles ADD IF NOT EXISTS rentedid varchar(200) NOT NULL DEFAULT '';")
-    MySQL.SingleQuery("ALTER TABLE vrp_user_vehicles ADD IF NOT EXISTS rentedtime varchar(2048) NOT NULL DEFAULT '';")
-    MySQL.createCommand("vRPls/create_modifications_column", "alter table vrp_user_vehicles add if not exists modifications text not null")
-	MySQL.createCommand("vRPls/update_vehicle_modifications", "update vrp_user_vehicles set modifications = @modifications where user_id = @user_id and vehicle = @vehicle")
-	MySQL.createCommand("vRPls/get_vehicle_modifications", "select modifications from vrp_user_vehicles where user_id = @user_id and vehicle = @vehicle")
-	MySQL.execute("vRPls/create_modifications_column")
+    Wait(1000)
+    exports.oxmysql:execute([[CREATE TABLE IF NOT EXISTS vrp_users(
+        id INTEGER AUTO_INCREMENT,
+        last_login VARCHAR(100),
+        whitelisted BOOLEAN,
+        banned BOOLEAN,
+        bantime VARCHAR(100) NOT NULL DEFAULT "",
+        banreason VARCHAR(1000) NOT NULL DEFAULT "",
+        banadmin VARCHAR(100) NOT NULL DEFAULT "",
+        CONSTRAINT pk_user PRIMARY KEY(id)
+    );]])
+    exports.oxmysql:execute([[CREATE TABLE IF NOT EXISTS vrp_user_ids (
+        identifier VARCHAR(100) NOT NULL,
+        user_id INTEGER,
+        banned BOOLEAN,
+        CONSTRAINT pk_user_ids PRIMARY KEY(identifier)
+    );]])
+    exports.oxmysql:execute([[CREATE TABLE IF NOT EXISTS vrp_user_tokens (
+        token VARCHAR(200),
+        user_id INTEGER,
+        banned BOOLEAN  NOT NULL DEFAULT 0,
+        CONSTRAINT pk_user_tokens PRIMARY KEY(token)
+    );]])
+    exports.oxmysql:execute([[CREATE TABLE IF NOT EXISTS vrp_user_data(
+        user_id INTEGER,
+        dkey VARCHAR(100),
+        dvalue TEXT,
+        CONSTRAINT pk_user_data PRIMARY KEY(user_id,dkey),
+        CONSTRAINT fk_user_data_users FOREIGN KEY(user_id) REFERENCES vrp_users(id) ON DELETE CASCADE
+    );]])
+    exports.oxmysql:execute([[CREATE TABLE IF NOT EXISTS vrp_srv_data(
+        dkey VARCHAR(100),
+        dvalue TEXT,
+        CONSTRAINT pk_srv_data PRIMARY KEY(dkey)
+    );]])
+    exports.oxmysql:execute([[CREATE TABLE IF NOT EXISTS vrp_user_moneys(
+        user_id INTEGER,
+        wallet INTEGER,
+        bank INTEGER,
+        CONSTRAINT pk_user_moneys PRIMARY KEY(user_id),
+        CONSTRAINT fk_user_moneys_users FOREIGN KEY(user_id) REFERENCES vrp_users(id) ON DELETE CASCADE
+    );]])
+    exports.oxmysql:execute([[CREATE TABLE IF NOT EXISTS vrp_user_business(
+        user_id INTEGER,
+        name VARCHAR(30),
+        description TEXT,
+        capital INTEGER,
+        laundered INTEGER,
+        reset_timestamp INTEGER,
+        CONSTRAINT pk_user_business PRIMARY KEY(user_id),
+        CONSTRAINT fk_user_business_users FOREIGN KEY(user_id) REFERENCES vrp_users(id) ON DELETE CASCADE
+    );]])
+    exports.oxmysql:execute([[CREATE TABLE IF NOT EXISTS vrp_user_vehicles(
+        user_id INTEGER,
+        vehicle VARCHAR(100),
+        vehicle_plate varchar(255) NOT NULL,
+        rented BOOLEAN NOT NULL DEFAULT 0,
+        rentedid varchar(200) NOT NULL DEFAULT '',
+        rentedtime varchar(2048) NOT NULL DEFAULT '',
+        CONSTRAINT pk_user_vehicles PRIMARY KEY(user_id,vehicle),
+        CONSTRAINT fk_user_vehicles_users FOREIGN KEY(user_id) REFERENCES vrp_users(id) ON DELETE CASCADE
+    );]])
+    exports.oxmysql:execute([[CREATE TABLE IF NOT EXISTS vrp_user_homes(
+        user_id INTEGER,
+        home VARCHAR(100),
+        number INTEGER,
+        CONSTRAINT pk_user_homes PRIMARY KEY(user_id),
+        CONSTRAINT fk_user_homes_users FOREIGN KEY(user_id) REFERENCES vrp_users(id) ON DELETE CASCADE,
+        UNIQUE(home,number)
+    );]])
+    exports.oxmysql:execute([[CREATE TABLE IF NOT EXISTS vrp_user_identities(
+        user_id INTEGER,
+        registration VARCHAR(100),
+        phone VARCHAR(100),
+        firstname VARCHAR(100),
+        name VARCHAR(100),
+        age INTEGER,
+        CONSTRAINT pk_user_identities PRIMARY KEY(user_id),
+        CONSTRAINT fk_user_identities_users FOREIGN KEY(user_id) REFERENCES vrp_users(id) ON DELETE CASCADE,
+        INDEX(registration),
+        INDEX(phone)
+    );]])
+    exports.oxmysql:execute([[CREATE TABLE IF NOT EXISTS vrp_warnings (
+        warning_id INT AUTO_INCREMENT,
+        user_id INT,
+        warning_type VARCHAR(25),
+        duration INT,
+        admin VARCHAR(100),
+        warning_date DATE,
+        reason VARCHAR(2000),
+        PRIMARY KEY (warning_id)
+    );]])
+    exports.oxmysql:execute("ALTER TABLE vrp_users ADD IF NOT EXISTS bantime varchar(100) NOT NULL DEFAULT '';")
+    exports.oxmysql:execute("ALTER TABLE vrp_users ADD IF NOT EXISTS banreason varchar(100) NOT NULL DEFAULT '';")
+    exports.oxmysql:execute("ALTER TABLE vrp_users ADD IF NOT EXISTS banadmin varchar(100) NOT NULL DEFAULT ''; ")
+    exports.oxmysql:execute("ALTER TABLE vrp_user_vehicles ADD IF NOT EXISTS rented BOOLEAN NOT NULL DEFAULT 0;")
+    exports.oxmysql:execute("ALTER TABLE vrp_user_vehicles ADD IF NOT EXISTS rentedid varchar(200) NOT NULL DEFAULT '';")
+    exports.oxmysql:execute("ALTER TABLE vrp_user_vehicles ADD IF NOT EXISTS rentedtime varchar(2048) NOT NULL DEFAULT '';")
+    exports.oxmysql:execute("alter table vrp_user_vehicles add if not exists modifications text not null")
+    print("[vRP] init base tables")
     print("[vRP] init base tables")
 end)
 
@@ -179,34 +153,6 @@ end)
 
 
 
-MySQL.createCommand("vRP/create_user","INSERT INTO vrp_users(whitelisted,banned) VALUES(false,false)")
-MySQL.createCommand("vRP/add_identifier","INSERT INTO vrp_user_ids(identifier,user_id) VALUES(@identifier,@user_id)")
-MySQL.createCommand("vRP/userid_byidentifier","SELECT user_id FROM vrp_user_ids WHERE identifier = @identifier")
-MySQL.createCommand("vRP/identifier_all","SELECT * FROM vrp_user_ids WHERE identifier = @identifier")
-MySQL.createCommand("vRP/select_identifier_byid_all","SELECT * FROM vrp_user_ids WHERE user_id = @id")
-
-MySQL.createCommand("vRP/set_userdata","REPLACE INTO vrp_user_data(user_id,dkey,dvalue) VALUES(@user_id,@key,@value)")
-MySQL.createCommand("vRP/get_userdata","SELECT dvalue FROM vrp_user_data WHERE user_id = @user_id AND dkey = @key")
-
-MySQL.createCommand("vRP/set_srvdata","REPLACE INTO vrp_srv_data(dkey,dvalue) VALUES(@key,@value)")
-MySQL.createCommand("vRP/get_srvdata","SELECT dvalue FROM vrp_srv_data WHERE dkey = @key")
-
-MySQL.createCommand("vRP/get_banned","SELECT banned FROM vrp_users WHERE id = @user_id")
-MySQL.createCommand("vRP/set_banned","UPDATE vrp_users SET banned = @banned, bantime = @bantime,  banreason = @banreason,  banadmin = @banadmin WHERE id = @user_id")
-MySQL.createCommand("vRP/set_identifierbanned","UPDATE vrp_user_ids SET banned = @banned WHERE identifier = @iden")
-MySQL.createCommand("vRP/getbanreasontime", "SELECT * FROM vrp_users WHERE id = @user_id")
-
-MySQL.createCommand("vRP/get_whitelisted","SELECT whitelisted FROM vrp_users WHERE id = @user_id")
-MySQL.createCommand("vRP/set_whitelisted","UPDATE vrp_users SET whitelisted = @whitelisted WHERE id = @user_id")
-MySQL.createCommand("vRP/set_last_login","UPDATE vrp_users SET last_login = @last_login WHERE id = @user_id")
-MySQL.createCommand("vRP/get_last_login","SELECT last_login FROM vrp_users WHERE id = @user_id")
-
---Token Banning 
-MySQL.createCommand("vRP/add_token","INSERT INTO vrp_user_tokens(token,user_id) VALUES(@token,@user_id)")
-MySQL.createCommand("vRP/check_token","SELECT user_id, banned FROM vrp_user_tokens WHERE token = @token")
-MySQL.createCommand("vRP/check_token_userid","SELECT token FROM vrp_user_tokens WHERE user_id = @id")
-MySQL.createCommand("vRP/ban_token","UPDATE vrp_user_tokens SET banned = @banned WHERE token = @token")
---Token Banning
 
 -- init tables
 
@@ -216,48 +162,41 @@ MySQL.createCommand("vRP/ban_token","UPDATE vrp_user_tokens SET banned = @banned
 --- sql.
 -- cbreturn user id or nil in case of error (if not found, will create it)
 function vRP.getUserIdByIdentifiers(ids, cbr)
-    local task = Task(cbr)
-    
     if ids ~= nil and #ids then
         local i = 0
-        
-        -- search identifiers
         local function search()
             i = i+1
             if i <= #ids then
-                if not config.ignore_ip_identifier or (string.find(ids[i], "ip:") == nil) then  -- ignore ip identifier
-                    MySQL.query("vRP/userid_byidentifier", {identifier = ids[i]}, function(rows, affected)
-                        if #rows > 0 then  -- found
-                            task({rows[1].user_id})
-                        else -- not found
+                if not config.ignore_ip_identifier or (string.find(ids[i], "ip:") == nil) then
+                    exports.oxmysql:fetch("SELECT user_id FROM vrp_user_ids WHERE identifier = ?", {ids[i]}, function(rows)
+                        if #rows > 0 then
+                            cbr(rows[1].user_id)
+                        else
                             search()
                         end
                     end)
                 else
                     search()
                 end
-            else -- no ids found, create user
-                MySQL.query("vRP/create_user", {}, function(rows, affected)
-                    if rows.affectedRows > 0 then
-                        local user_id = rows.insertId
-                        -- add identifiers
+            else
+                exports.oxmysql:execute("INSERT INTO vrp_users(whitelisted,banned) VALUES(false,false)", {}, function(result)
+                    if result and result.insertId then
+                        local user_id = result.insertId
                         for l,w in pairs(ids) do
-                            if not config.ignore_ip_identifier or (string.find(w, "ip:") == nil) then  -- ignore ip identifier
-                                MySQL.execute("vRP/add_identifier", {user_id = user_id, identifier = w})
+                            if not config.ignore_ip_identifier or (string.find(w, "ip:") == nil) then
+                                exports.oxmysql:execute("INSERT INTO vrp_user_ids(identifier,user_id) VALUES(?, ?)", {w, user_id})
                             end
                         end
-                        
-                        task({user_id})
+                        cbr(user_id)
                     else
-                        task()
+                        cbr(nil)
                     end
                 end)
             end
         end
-        
         search()
     else
-        task()
+        cbr(nil)
     end
 end
 
@@ -306,7 +245,7 @@ function vRP.ReLoadChar(source)
                         tmpdata.spawns = 0
                         local ep = GetPlayerEndpoint(source)
                         local last_login_stamp = ep.." "..os.date("%H:%M:%S %d/%m/%Y")
-                        MySQL.execute("vRP/set_last_login", {user_id = user_id, last_login = last_login_stamp})
+                        exports.oxmysql:execute("UPDATE vrp_users SET last_login = ? WHERE id = ?", {last_login_stamp, user_id})
                         print("[vRP] "..name.." ("..vRP.getPlayerEndpoint(source)..") joined (user_id = "..user_id..")")
                         TriggerEvent("vRP:playerJoin", user_id, source, name, tmpdata.last_login)
                         TriggerClientEvent("VRP:CheckIdRegister", source)
@@ -344,13 +283,11 @@ AddEventHandler("VRP:CheckID", function()
 end)
 
 function vRP.isBanned(user_id, cbr)
-    local task = Task(cbr, {false})
-    
-    MySQL.query("vRP/get_banned", {user_id = user_id}, function(rows, affected)
+    exports.oxmysql:fetch("SELECT banned FROM vrp_users WHERE id = ?", {user_id}, function(rows)
         if #rows > 0 then
-            task({rows[1].banned})
+            cbr(rows[1].banned)
         else
-            task()
+            cbr(false)
         end
     end)
 end
@@ -359,36 +296,33 @@ end
 
 --- sql
 function vRP.isWhitelisted(user_id, cbr)
-    local task = Task(cbr, {false})
-    
-    MySQL.query("vRP/get_whitelisted", {user_id = user_id}, function(rows, affected)
+    exports.oxmysql:fetch("SELECT whitelisted FROM vrp_users WHERE id = ?", {user_id}, function(rows)
         if #rows > 0 then
-            task({rows[1].whitelisted})
+            cbr(rows[1].whitelisted)
         else
-            task()
+            cbr(false)
         end
     end)
 end
 
 --- sql
 function vRP.setWhitelisted(user_id,whitelisted)
-    MySQL.execute("vRP/set_whitelisted", {user_id = user_id, whitelisted = whitelisted})
+    exports.oxmysql:execute("UPDATE vrp_users SET whitelisted = ? WHERE id = ?", {whitelisted, user_id})
 end
 
 --- sql
 function vRP.getLastLogin(user_id, cbr)
-    local task = Task(cbr,{""})
-    MySQL.query("vRP/get_last_login", {user_id = user_id}, function(rows, affected)
+    exports.oxmysql:fetch("SELECT last_login FROM vrp_users WHERE id = ?", {user_id}, function(rows)
         if #rows > 0 then
-            task({rows[1].last_login})
+            cbr(rows[1].last_login)
         else
-            task()
+            cbr("")
         end
     end)
 end
 
 function vRP.fetchBanReasonTime(user_id,cbr)
-    MySQL.query("vRP/getbanreasontime", {user_id = user_id}, function(rows, affected)
+    exports.oxmysql:fetch("SELECT bantime, banreason, banadmin FROM vrp_users WHERE id = ?", {user_id}, function(rows)
         if #rows > 0 then 
             cbr(rows[1].bantime, rows[1].banreason, rows[1].banadmin)
         end
@@ -396,33 +330,29 @@ function vRP.fetchBanReasonTime(user_id,cbr)
 end
 
 function vRP.setUData(user_id,key,value)
-    MySQL.execute("vRP/set_userdata", {user_id = user_id, key = key, value = value})
+    exports.oxmysql:execute("REPLACE INTO vrp_user_data(user_id,dkey,dvalue) VALUES(?, ?, ?)", {user_id, key, value})
 end
 
 function vRP.getUData(user_id,key,cbr)
-    local task = Task(cbr,{""})
-    
-    MySQL.query("vRP/get_userdata", {user_id = user_id, key = key}, function(rows, affected)
+    exports.oxmysql:fetch("SELECT dvalue FROM vrp_user_data WHERE user_id = ? AND dkey = ?", {user_id, key}, function(rows)
         if #rows > 0 then
-            task({rows[1].dvalue})
+            cbr(rows[1].dvalue)
         else
-            task()
+            cbr("")
         end
     end)
 end
 
 function vRP.setSData(key,value)
-    MySQL.execute("vRP/set_srvdata", {key = key, value = value})
+    exports.oxmysql:execute("REPLACE INTO vrp_srv_data(dkey,dvalue) VALUES(?, ?)", {key, value})
 end
 
 function vRP.getSData(key, cbr)
-    local task = Task(cbr,{""})
-    
-    MySQL.query("vRP/get_srvdata", {key = key}, function(rows, affected)
+    exports.oxmysql:fetch("SELECT dvalue FROM vrp_srv_data WHERE dkey = ?", {key}, function(rows)
         if rows and #rows > 0 then
-            task({rows[1].dvalue})
+            cbr(rows[1].dvalue)
         else
-            task()
+            cbr("")
         end
     end)
 end
@@ -473,7 +403,7 @@ end
 
 function vRP.IdentifierBanCheck(source,user_id,cb)
     for i,v in pairs(GetPlayerIdentifiers(source)) do 
-        MySQL.query('vRP/identifier_all', {identifier = v}, function(rows)
+        exports.oxmysql:fetch('SELECT * FROM vrp_user_ids WHERE identifier = ?', {v}, function(rows)
             for i = 1,#rows do 
                 if rows[i].banned then 
                     if user_id ~= rows[i].user_id then 
@@ -486,9 +416,9 @@ function vRP.IdentifierBanCheck(source,user_id,cb)
 end
 
 function vRP.BanIdentifiers(user_id, value)
-    MySQL.query('vRP/select_identifier_byid_all', {id = user_id}, function(rows)
+    exports.oxmysql:fetch('SELECT * FROM vrp_user_ids WHERE user_id = ?', {user_id}, function(rows)
         for i = 1, #rows do 
-            MySQL.execute("vRP/set_identifierbanned", {banned = value, iden = rows[i].identifier })
+            exports.oxmysql:execute("UPDATE vrp_user_ids SET banned = ? WHERE identifier = ?", {value, rows[i].identifier})
         end
     end)
 end
@@ -501,7 +431,7 @@ function vRP.setBanned(user_id,banned,time,reason, admin)
                 PerformHttpRequest(webhook, function(err, text, headers) end, "POST", json.encode({username = "Dunko vRP Logs", embeds = {{["color"] = "15158332", ["title"] = 'Someone Has Been Banned', ["description"] = 'Players Perm-ID: **' .. user_id .. '**\nReason Player Was Banned: **' .. reason .. '**\nBanning Admin: **' ..admin .. '**', ["footer"] = {["text"] = "Time - "..os.date("%x %X %p"),}}}}), { ["Content-Type"] = "application/json" })
             end
         end
-        MySQL.execute("vRP/set_banned", {user_id = user_id, banned = banned, bantime = time, banreason = reason, banadmin = admin})
+        exports.oxmysql:execute("UPDATE vrp_users SET banned = ?, bantime = ?, banreason = ?, banadmin = ? WHERE id = ?", {banned, time, reason, admin, user_id})
         vRP.BanIdentifiers(user_id, true)
         vRP.BanTokens(user_id, true) 
     else
@@ -511,7 +441,7 @@ function vRP.setBanned(user_id,banned,time,reason, admin)
                 PerformHttpRequest(webhook, function(err, text, headers) end, "POST", json.encode({username = "Dunko vRP Logs", embeds = {{["color"] = "15158332", ["title"] = 'Someone Has Been Unbanned', ["description"] = 'Players Perm-ID: **' .. user_id .. '**', ["footer"] = {["text"] = "Time - "..os.date("%x %X %p"),}}}}), { ["Content-Type"] = "application/json" })
             end
         end
-        MySQL.execute("vRP/set_banned", {user_id = user_id, banned = banned, bantime = "", banreason =  "", banadmin =  ""})
+        exports.oxmysql:execute("UPDATE vrp_users SET banned = ?, bantime = '', banreason = '', banadmin = '' WHERE id = ?", {banned, user_id})
         vRP.BanIdentifiers(user_id, false)
         vRP.BanTokens(user_id, false) 
     end 
@@ -579,9 +509,9 @@ function vRP.StoreTokens(source, user_id)
         local numtokens = GetNumPlayerTokens(source)
         for i = 1, numtokens do
             local token = GetPlayerToken(source, i)
-            MySQL.query("vRP/check_token", {token = token}, function(rows)
+            exports.oxmysql:fetch("SELECT user_id, banned FROM vrp_user_tokens WHERE token = ?", {token}, function(rows)
                 if token and rows and #rows <= 0 then 
-                    MySQL.execute("vRP/add_token", {token = token, user_id = user_id})
+                    exports.oxmysql:execute("INSERT INTO vrp_user_tokens(token,user_id) VALUES(?, ?)", {token, user_id})
                 end        
             end)
         end
@@ -589,29 +519,34 @@ function vRP.StoreTokens(source, user_id)
 end
 
 
-function vRP.CheckTokens(source, user_id) 
+function vRP.CheckTokens(source, user_id, cbr) 
     if GetNumPlayerTokens then 
-        local banned = false;
         local numtokens = GetNumPlayerTokens(source)
-        for i = 1, numtokens do
-            local token = GetPlayerToken(source, i)
-            local rows = MySQL.asyncQuery("vRP/check_token", {token = token, user_id = user_id})
-                if #rows > 0 then 
-                if rows[1].banned then 
-                    return rows[1].banned, rows[1].user_id
-                end
+        local function checkToken(i)
+            if i > numtokens then
+                if cbr then cbr(false) end
+                return
             end
+            local token = GetPlayerToken(source, i)
+            exports.oxmysql:fetch("SELECT user_id, banned FROM vrp_user_tokens WHERE token = ?", {token}, function(rows)
+                if #rows > 0 and rows[1].banned then
+                    if cbr then cbr(rows[1].banned, rows[1].user_id) end
+                else
+                    checkToken(i + 1)
+                end
+            end)
         end
+        checkToken(1)
     else 
-        return false; 
+        if cbr then cbr(false) end
     end
 end
 
 function vRP.BanTokens(user_id, banned) 
     if GetNumPlayerTokens then 
-        MySQL.query("vRP/check_token_userid", {id = user_id}, function(id)
+        exports.oxmysql:fetch("SELECT token FROM vrp_user_tokens WHERE user_id = ?", {user_id}, function(id)
             for i = 1, #id do 
-                MySQL.execute("vRP/ban_token", {token = id[i].token, banned = banned})
+                exports.oxmysql:execute("UPDATE vrp_user_tokens SET banned = ? WHERE token = ?", {banned, id[i].token})
             end
         end)
     end
@@ -702,7 +637,7 @@ AddEventHandler("playerConnecting",function(name,setMessage, deferrals)
                                             -- set last login
                                             local ep = GetPlayerEndpoint(source)
                                             local last_login_stamp = ep.." "..os.date("%H:%M:%S %d/%m/%Y")
-                                            MySQL.execute("vRP/set_last_login", {user_id = user_id, last_login = last_login_stamp})
+                                            exports.oxmysql:execute("UPDATE vrp_users SET last_login = ? WHERE id = ?", {last_login_stamp, user_id})
                                             
                                             -- trigger join
                                             print("[vRP] "..name.." ("..vRP.getPlayerEndpoint(source)..") joined (user_id = "..user_id..")")
@@ -764,7 +699,7 @@ AddEventHandler("playerConnecting",function(name,setMessage, deferrals)
                                                 -- set last login
                                                 local ep = vRP.getPlayerEndpoint(source)
                                                 local last_login_stamp = ep.." "..os.date("%H:%M:%S %d/%m/%Y")
-                                                MySQL.execute("vRP/set_last_login", {user_id = user_id, last_login = last_login_stamp})
+                                                exports.oxmysql:execute("UPDATE vrp_users SET last_login = ? WHERE id = ?", {last_login_stamp, user_id})
                                                 
                                                 -- trigger join
                                                 print("[vRP] "..name.." ("..vRP.getPlayerEndpoint(source)..") joined after his ban expired. (user_id = "..user_id..")")

@@ -5,16 +5,16 @@ local cfg = module("cfg/garages")
 local cfg_inventory = module("cfg/inventory")
 local vehicle_groups = cfg.garage_types
 local limit = cfg.limit or 100000000
-MySQL.createCommand("vRP/add_vehicle","INSERT IGNORE INTO vrp_user_vehicles(user_id,vehicle,vehicle_plate) VALUES(@user_id,@vehicle,@registration)")
-MySQL.createCommand("vRP/remove_vehicle","DELETE FROM vrp_user_vehicles WHERE user_id = @user_id AND vehicle = @vehicle")
-MySQL.createCommand("vRP/get_vehicles", "SELECT vehicle, rentedtime FROM vrp_user_vehicles WHERE user_id = @user_id AND rented = 0")
-MySQL.createCommand("vRP/get_rented_vehicles_in", "SELECT vehicle, rentedtime, user_id FROM vrp_user_vehicles WHERE user_id = @user_id AND rented = 1")
-MySQL.createCommand("vRP/get_rented_vehicles_out", "SELECT vehicle, rentedtime, user_id FROM vrp_user_vehicles WHERE rentedid = @user_id AND rented = 1")
-MySQL.createCommand("vRP/get_vehicle","SELECT vehicle FROM vrp_user_vehicles WHERE user_id = @user_id AND vehicle = @vehicle")
-MySQL.createCommand("vRP/check_rented","SELECT * FROM vrp_user_vehicles WHERE user_id = @user_id AND vehicle = @vehicle AND rented = 1")
-MySQL.createCommand("vRP/sell_vehicle_player","UPDATE vrp_user_vehicles SET user_id = @user_id, vehicle_plate = @registration WHERE user_id = @oldUser AND vehicle = @vehicle")
-MySQL.createCommand("vRP/rentedupdate", "UPDATE vrp_user_vehicles SET user_id = @id, rented = @rented, rentedid = @rentedid, rentedtime = @rentedunix WHERE user_id = @user_id AND vehicle = @veh")
-MySQL.createCommand("vRP/fetch_rented_vehs", "SELECT * FROM vrp_user_vehicles WHERE rented = 1")
+-- MySQL.createCommand("vRP/add_vehicle","INSERT IGNORE INTO vrp_user_vehicles(user_id,vehicle,vehicle_plate) VALUES(@user_id,@vehicle,@registration)")
+-- MySQL.createCommand("vRP/remove_vehicle","DELETE FROM vrp_user_vehicles WHERE user_id = @user_id AND vehicle = @vehicle")
+-- MySQL.createCommand("vRP/get_vehicles", "SELECT vehicle, rentedtime FROM vrp_user_vehicles WHERE user_id = @user_id AND rented = 0")
+-- MySQL.createCommand("vRP/get_rented_vehicles_in", "SELECT vehicle, rentedtime, user_id FROM vrp_user_vehicles WHERE user_id = @user_id AND rented = 1")
+-- MySQL.createCommand("vRP/get_rented_vehicles_out", "SELECT vehicle, rentedtime, user_id FROM vrp_user_vehicles WHERE rentedid = @user_id AND rented = 1")
+-- MySQL.createCommand("vRP/get_vehicle","SELECT vehicle FROM vrp_user_vehicles WHERE user_id = @user_id AND vehicle = @vehicle")
+-- MySQL.createCommand("vRP/check_rented","SELECT * FROM vrp_user_vehicles WHERE user_id = @user_id AND vehicle = @vehicle AND rented = 1")
+-- MySQL.createCommand("vRP/sell_vehicle_player","UPDATE vrp_user_vehicles SET user_id = @user_id, vehicle_plate = @registration WHERE user_id = @oldUser AND vehicle = @vehicle")
+-- MySQL.createCommand("vRP/rentedupdate", "UPDATE vrp_user_vehicles SET user_id = @id, rented = @rented, rentedid = @rentedid, rentedtime = @rentedunix WHERE user_id = @user_id AND vehicle = @veh")
+-- MySQL.createCommand("vRP/fetch_rented_vehs", "SELECT * FROM vrp_user_vehicles WHERE rented = 1")
 --RageUI Implementation by JamesUK#6793.
 
 --PHONE GARAGES ARE NOT SUPPORTED DO NOT EVEN ASK.
@@ -27,10 +27,10 @@ MySQL.createCommand("vRP/fetch_rented_vehs", "SELECT * FROM vrp_user_vehicles WH
 Citizen.CreateThread(function()
     while true do
         Wait(300000)
-        MySQL.query('vRP/fetch_rented_vehs', {}, function(pvehicles)
+        exports.oxmysql:fetch('SELECT * FROM vrp_user_vehicles WHERE rented = 1', {}, function(pvehicles)
             for i,v in pairs(pvehicles) do 
                if os.time() > tonumber(v.rentedtime) then
-                  MySQL.execute('vRP/rentedupdate', {id = v.rentedid, rented = 0, rentedid = "", rentedunix = "", user_id = v.user_id, veh = v.vehicle})
+                  exports.oxmysql:execute('UPDATE vrp_user_vehicles SET user_id = ?, rented = ?, rentedid = ?, rentedtime = ? WHERE user_id = ? AND vehicle = ?', {v.rentedid, 0, "", "", v.user_id, v.vehicle})
                end
             end
         end)
@@ -72,9 +72,7 @@ AddEventHandler('vRP:FetchCars', function(owned, type)
             end
             TriggerClientEvent('vRP:ReturnFetchedCars', source, returned_table)
         else
-            MySQL.query("vRP/get_vehicles", {
-                user_id = user_id
-            }, function(pvehicles, affected)
+            exports.oxmysql:fetch("SELECT vehicle, rentedtime FROM vrp_user_vehicles WHERE user_id = ? AND rented = 0", {user_id}, function(pvehicles)
                 for _, veh in pairs(pvehicles) do
                     for i, v in pairs(vehicle_groups) do
                         local noperms = false;
@@ -131,7 +129,7 @@ AddEventHandler('vRP:BuyVehicle', function(vehicle)
                 if vRP.tryFullPayment(user_id,z[2]) then 
                     vRPclient.notify(source,{'~g~You have purchased: ' .. z[1] .. ' for: $' .. z[2]})
                     vRP.getUserIdentity(user_id, function(identity)					
-                        MySQL.execute("vRP/add_vehicle", {user_id = user_id, vehicle = vehicle, registration = "P "..identity.registration})
+                        exports.oxmysql:execute("INSERT IGNORE INTO vrp_user_vehicles(user_id,vehicle,vehicle_plate) VALUES(?, ?, ?)", {user_id, vehicle, "P "..identity.registration})
                     end)
                     return 
                 else 
@@ -150,8 +148,8 @@ AddEventHandler('vRP:ScrapVehicle', function(vehicle)
     local source = source
     local user_id = vRP.getUserId(source)
     if user_id then 
-        MySQL.query("vRP/check_rented", {user_id = user_id, vehicle = vehicle}, function(pvehicles)
-            MySQL.query("vRP/get_vehicle", {user_id = user_id, vehicle = vehicle}, function(pveh)
+        exports.oxmysql:fetch("SELECT * FROM vrp_user_vehicles WHERE user_id = ? AND vehicle = ? AND rented = 1", {user_id, vehicle}, function(pvehicles)
+            exports.oxmysql:fetch("SELECT vehicle FROM vrp_user_vehicles WHERE user_id = ? AND vehicle = ?", {user_id, vehicle}, function(pveh)
                 if #pveh < 0 then 
                     vRPclient.notify(source,{"~r~You cannot destroy a vehicle you do not own"})
                     return
@@ -160,7 +158,7 @@ AddEventHandler('vRP:ScrapVehicle', function(vehicle)
                     vRPclient.notify(source,{"~r~You cannot destroy a rented vehicle!"})
                     return
                 end
-                MySQL.execute('vRP/remove_vehicle', {user_id = user_id, vehicle = vehicle})
+                exports.oxmysql:execute('DELETE FROM vrp_user_vehicles WHERE user_id = ? AND vehicle = ?', {user_id, vehicle})
                 TriggerClientEvent('vRP:CloseGarage', source)
             end)
         end)
@@ -186,12 +184,12 @@ AddEventHandler('vRP:SellVehicle', function(veh)
 						if target ~= nil then
 							vRP.prompt(player,"Price $: ","",function(player,amount)
 								if tonumber(amount) and tonumber(amount) > 0 and tonumber(amount) < limit then
-									MySQL.query("vRP/get_vehicle", {user_id = user_id, vehicle = name}, function(pvehicle, affected)
+									exports.oxmysql:fetch("SELECT vehicle FROM vrp_user_vehicles WHERE user_id = ? AND vehicle = ?", {user_id, name}, function(pvehicle)
 										if #pvehicle > 0 then
-											vRPclient.notify(player,{"~r~The player already has this vehicle type."})
-										else
-											local tmpdata = vRP.getUserTmpTable(playerID)
-											MySQL.query("vRP/check_rented", {user_id = playerID, vehicle = veh}, function(pvehicles)
+                                            vRPclient.notify(player,{"~r~The player already has this vehicle type."})
+                                        else
+                                            local tmpdata = vRP.getUserTmpTable(playerID)
+                                            exports.oxmysql:fetch("SELECT * FROM vrp_user_vehicles WHERE user_id = ? AND vehicle = ? AND rented = 1", {playerID, veh}, function(pvehicles)
                                                 if #pvehicles > 0 then 
                                                     vRPclient.notify(player,{"~r~You cannot sell a rented vehicle!"})
                                                     return
@@ -201,9 +199,9 @@ AddEventHandler('vRP:SellVehicle', function(veh)
                                                             local pID = vRP.getUserId(target)
                                                             amount = tonumber(amount)
                                                             if vRP.tryFullPayment(pID,amount) then
-                                                                vRPclient.despawnGarageVehicle(player,{'car',15}) 
+                                                                vRPclient.despawnGarageVehicle(player,{"car",15}) 
                                                                 vRP.getUserIdentity(pID, function(identity)
-                                                                    MySQL.execute("vRP/sell_vehicle_player", {user_id = user_id, registration = "P "..identity.registration, oldUser = playerID, vehicle = name}) 
+                                                                    exports.oxmysql:execute("UPDATE vrp_user_vehicles SET user_id = ?, vehicle_plate = ? WHERE user_id = ? AND vehicle = ?", {user_id, "P "..identity.registration, playerID, name}) 
                                                                 end)
                                                                 vRP.giveBankMoney(playerID, amount)
                                                                 vRPclient.notify(player,{"~g~You have successfully sold the vehicle to ".. GetPlayerName(target).." for $"..amount.."!"})
@@ -220,8 +218,8 @@ AddEventHandler('vRP:SellVehicle', function(veh)
                                                     end)
                                                 end
                                             end)
-										end
-									end) 
+                                        end
+                                    end) 
 								else
 									vRPclient.notify(player,{"~r~The price of the car has to be a number."})
 								end
@@ -262,12 +260,12 @@ AddEventHandler('vRP:RentVehicle', function(veh)
                                 vRP.prompt(player,"Rent time (in hours): ","",function(player,rent)
                                     if tonumber(rent) and tonumber(rent) >  0 then 
                                         if tonumber(amount) and tonumber(amount) > 0 and tonumber(amount) < limit then
-                                            MySQL.query("vRP/get_vehicle", {user_id = user_id, vehicle = name}, function(pvehicle, affected)
+                                            exports.oxmysql:fetch("SELECT vehicle FROM vrp_user_vehicles WHERE user_id = ? AND vehicle = ?", {user_id, name}, function(pvehicle)
                                                 if #pvehicle > 0 then
                                                     vRPclient.notify(player,{"~r~The player already has this vehicle type."})
                                                 else
                                                     local tmpdata = vRP.getUserTmpTable(playerID)
-                                                    MySQL.query("vRP/check_rented", {user_id = playerID, vehicle = veh}, function(pvehicles)
+                                                    exports.oxmysql:fetch("SELECT * FROM vrp_user_vehicles WHERE user_id = ? AND vehicle = ? AND rented = 1", {playerID, veh}, function(pvehicles)
                                                         if #pvehicles > 0 then 
                                                             vRPclient.notify(player,{"~r~You cannot rent a rented vehicle!"})
                                                             return
@@ -277,11 +275,11 @@ AddEventHandler('vRP:RentVehicle', function(veh)
                                                                     local pID = vRP.getUserId(target)
                                                                     amount = tonumber(amount)
                                                                     if vRP.tryFullPayment(pID,amount) then
-                                                                        vRPclient.despawnGarageVehicle(player,{'car',15}) 
+                                                                        vRPclient.despawnGarageVehicle(player,{"car",15}) 
                                                                         vRP.getUserIdentity(pID, function(identity)
                                                                             local rentedTime = os.time()
                                                                             rentedTime = rentedTime  + (60 * 60 * tonumber(rent)) 
-                                                                            MySQL.execute("vRP/rentedupdate", {user_id = playerID, veh = name, id = pID, rented = 1, rentedid = playerID, rentedunix =  rentedTime }) 
+                                                                            exports.oxmysql:execute("UPDATE vrp_user_vehicles SET user_id = ?, rented = ?, rentedid = ?, rentedtime = ? WHERE user_id = ? AND vehicle = ?", {playerID, 1, playerID, rentedTime, pID, name}) 
                                                                         end)
                                                                         vRP.giveBankMoney(playerID, amount)
                                                                         vRPclient.notify(player,{"~g~You have successfully rented the vehicle to ".. GetPlayerName(target).." for $"..amount.."!" .. ' | for: ' .. rent .. 'hours'})
@@ -329,9 +327,7 @@ AddEventHandler('vRP:FetchVehiclesIn', function()
     local returned_table = {}
     local source = source
     local user_id = vRP.getUserId(source)
-    MySQL.query("vRP/get_rented_vehicles_in", {
-        user_id = user_id
-    }, function(pvehicles, affected)
+    exports.oxmysql:fetch("SELECT vehicle, rentedtime, user_id FROM vrp_user_vehicles WHERE user_id = ? AND rented = 1", {user_id}, function(pvehicles)
         for _, veh in pairs(pvehicles) do
             for i, v in pairs(vehicle_groups) do
                 local config = vehicle_groups[i]._config
@@ -377,9 +373,7 @@ AddEventHandler('vRP:FetchVehiclesOut', function()
     local returned_table = {}
     local source = source
     local user_id = vRP.getUserId(source)
-    MySQL.query("vRP/get_rented_vehicles_out", {
-        user_id = user_id
-    }, function(pvehicles, affected)
+    exports.oxmysql:fetch("SELECT vehicle, rentedtime, user_id FROM vrp_user_vehicles WHERE rentedid = ? AND rented = 1", {user_id}, function(pvehicles)
         for _, veh in pairs(pvehicles) do
             for i, v in pairs(vehicle_groups) do
                 local config = vehicle_groups[i]._config
@@ -459,11 +453,6 @@ end, lang.vehicle.lock.description()}
 veh_actions[lang.vehicle.engine.title()] = {function(user_id,player,vtype,name)
   vRPclient.vc_toggleEngine(player, {vtype})
 end, lang.vehicle.engine.description()}
---sell2
-MySQL.createCommand("vRP/sell_vehicle_player","UPDATE vrp_user_vehicles SET user_id = @user_id, vehicle_plate = @registration WHERE user_id = @oldUser AND vehicle = @vehicle")
-
-
-
 
 local function ch_vehicle(player,choice)
   local user_id = vRP.getUserId(player)

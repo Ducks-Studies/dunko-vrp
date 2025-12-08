@@ -1,17 +1,7 @@
-
 -- this module describe the home system (experimental, a lot can happen and not being handled)
 
 local lang = vRP.lang
 local cfg = module("cfg/homes")
-
--- sql
-
-
-
-MySQL.createCommand("vRP/get_address","SELECT home, number FROM vrp_user_homes WHERE user_id = @user_id")
-MySQL.createCommand("vRP/get_home_owner","SELECT user_id FROM vrp_user_homes WHERE home = @home AND number = @number")
-MySQL.createCommand("vRP/rm_address","DELETE FROM vrp_user_homes WHERE user_id = @user_id")
-MySQL.createCommand("vRP/set_address","REPLACE INTO vrp_user_homes(user_id,home,number) VALUES(@user_id,@home,@number)")
 
 -- init
 
@@ -21,32 +11,32 @@ local components = {}
 
 -- cbreturn user address (home and number) or nil
 function vRP.getUserAddress(user_id, cbr)
-  local task = Task(cbr)
-
-  MySQL.query("vRP/get_address", {user_id = user_id}, function(rows,affected)
-    task({rows[1]})
+  exports.oxmysql:fetch("SELECT home, number FROM vrp_user_homes WHERE user_id = ?", {user_id}, function(rows)
+    if #rows > 0 then
+      cbr(rows[1])
+    else
+      cbr(nil)
+    end
   end)
 end
 
 -- set user address
 function vRP.setUserAddress(user_id,home,number)
-  MySQL.execute("vRP/set_address", {user_id = user_id, home = home, number = number})
+  exports.oxmysql:execute("REPLACE INTO vrp_user_homes(user_id,home,number) VALUES(?, ?, ?)", {user_id, home, number})
 end
 
 -- remove user address
 function vRP.removeUserAddress(user_id)
-  MySQL.execute("vRP/rm_address", {user_id = user_id})
+  exports.oxmysql:execute("DELETE FROM vrp_user_homes WHERE user_id = ?", {user_id})
 end
 
 -- cbreturn user_id or nil
 function vRP.getUserByAddress(home,number,cbr)
-  local task = Task(cbr)
-
-  MySQL.query("vRP/get_home_owner", {home = home, number = number}, function(rows, affected)
+  exports.oxmysql:fetch("SELECT user_id FROM vrp_user_homes WHERE home = ? AND number = ?", {home, number}, function(rows)
     if #rows > 0 then
-      task({rows[1].user_id})
+      cbr(rows[1].user_id)
     else
-      task()
+      cbr(nil)
     end
   end)
 end

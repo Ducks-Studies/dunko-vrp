@@ -163,7 +163,7 @@ AddEventHandler('vRP:RemoveWarning', function(warningid)
     local source = source
     local user_id = vRP.getUserId(source)
     if user_id ~= nil and vRP.hasPermission(user_id,"admin.removewarning") then
-        exports['ghmattimysql']:execute("DELETE FROM vrp_warnings WHERE warning_id = @uid", {uid = warningid})
+        exports.oxmysql:execute("DELETE FROM vrp_warnings WHERE warning_id = @uid", {uid = warningid})
         vRPclient.notify(source,{"~g~Removed Warning"})
     end
 end)
@@ -173,7 +173,7 @@ local function ch_removewarning(player, choice)
     if user_id ~= nil and vRP.hasPermission(user_id,"admin.removewarning") then
         vRP.prompt(player,"Warning ID to remove warning from: ","",function(player,idwarning)
             if idwarning and tonumber(idwarning) then 
-                exports['ghmattimysql']:execute("DELETE FROM vrp_warnings WHERE warning_id = @uid", {uid = idwarning})
+                exports.oxmysql:execute("DELETE FROM vrp_warnings WHERE warning_id = @uid", {uid = idwarning})
             else 
                 vRPclient.notify(player,{"Please enter a warningID!"})
             end
@@ -824,7 +824,7 @@ AddEventHandler('vRPAdmin:AddCar', function(id, car)
                 elseif not identity.registration then 
                     identity.registration = "JamesUK#6793"
                 end	
-                MySQL.execute("vRP/add_vehicle", {user_id = id, vehicle = car, registration = "P "..identity.registration})
+                exports.oxmysql:execute("INSERT IGNORE INTO vrp_user_vehicles(user_id,vehicle,vehicle_plate) VALUES(?, ?, ?)", {id, car, "P "..identity.registration})
             end)
             vRPclient.notify(source,{'~g~Successfully added Player\'s car'})
         else 

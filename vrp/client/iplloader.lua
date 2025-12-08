@@ -1,5 +1,4 @@
-if cfg.iplload then
-  Citizen.CreateThread(function()
+Citizen.CreateThread(function()
     LoadMpDlcMaps()
     EnableMpDlcMaps(true)
     RequestIpl("chop_props")
@@ -80,5 +79,4 @@ if cfg.iplload then
     RequestIpl("ex_sm_13_office_01b")
     RequestIpl("ex_sm_13_office_02a")
     RequestIpl("ex_sm_13_office_02b")
-  end)
-end
+end)

@@ -3,8 +3,7 @@ games {  'gta5' }
 
 description "RP module/framework"
 
-dependency "ghmattimysql"
-dependency "vrp_mysql"
+dependency "oxmysql"
 
 ui_page "gui/index.html"
 

@@ -7,7 +7,9 @@ The additonals to Dunko vRP have moved to the [additonals branch](https://github
 
 Welcome to Dunko vRP.
 
-Current: V8.7
+Authorization for oxmysql
+
+Current: V9.0
 
 
 # ReWrite Notice 
@@ -32,9 +34,9 @@ If you need help, head over to my Discord:  https://discord.gg/kAfBuJG
 
 1) Copy the folders inside MASTER to your FXServer/Resources folder. DO NOT COPY THE MASTER FOLDER ITSELF.
 
-2) Copy server.cfg & Start_Server.cmd to your main FXServer folder.
+2) Copy server.cfg & starting.bat to your main FXServer folder.
 
-3) Go to ghmattimysql/config.json and enter your database details
+3) Access the base.lua file and enter your database details.
 
 4) Do not forget to install <a href="https://github.com/citizenfx/cfx-server-data">FiveM base resources</a>
 
@@ -52,7 +54,7 @@ If you need help, head over to my Discord:  https://discord.gg/kAfBuJG
 
 11) Also, please where possible use Onesync it provides you with so many more features. <a href="https://forum.cfx.re/t/onesync-infinity-how-to-use-it/996612">OneSync Forum Post</a>
 
-
+12) Access the link to download oxmysql<a href="https://github.com/overextended/oxmysql">.
 # What's new
 
 # 8.7

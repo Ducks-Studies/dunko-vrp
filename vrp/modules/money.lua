@@ -6,11 +6,6 @@ local lang = vRP.lang
 
 
 
-MySQL.createCommand("vRP/money_init_user","INSERT IGNORE INTO vrp_user_moneys(user_id,wallet,bank) VALUES(@user_id,@wallet,@bank)")
-MySQL.createCommand("vRP/get_money","SELECT wallet,bank FROM vrp_user_moneys WHERE user_id = @user_id")
-MySQL.createCommand("vRP/set_money","UPDATE vrp_user_moneys SET wallet = @wallet, bank = @bank WHERE user_id = @user_id")
-
-
 -- load config
 local cfg = module("cfg/money")
 
@@ -140,10 +135,10 @@ end
 
 -- events, init user account if doesn't exist at connection
 AddEventHandler("vRP:playerJoin",function(user_id,source,name,last_login)
-  MySQL.query("vRP/money_init_user", {user_id = user_id, wallet = cfg.open_wallet, bank = cfg.open_bank}, function(affected)
+  exports.oxmysql:execute("INSERT IGNORE INTO vrp_user_moneys(user_id,wallet,bank) VALUES(?, ?, ?)", {user_id, cfg.open_wallet, cfg.open_bank}, function()
     local tmp = vRP.getUserTmpTable(user_id)
     if tmp then
-      MySQL.query("vRP/get_money", {user_id = user_id}, function(rows, affected)
+      exports.oxmysql:fetch("SELECT wallet,bank FROM vrp_user_moneys WHERE user_id = ?", {user_id}, function(rows)
         if #rows > 0 then
           tmp.bank = rows[1].bank
           tmp.wallet = rows[1].wallet
@@ -154,11 +149,10 @@ AddEventHandler("vRP:playerJoin",function(user_id,source,name,last_login)
 end)
 
 -- save money on leave
-AddEventHandler("vRP:playerLeave",function(user_id,source)
-  -- (wallet,bank)
+AddEventHandler("vRP:playerLeave",function(user_id, source)
   local tmp = vRP.getUserTmpTable(user_id)
   if tmp and tmp.wallet ~= nil and tmp.bank ~= nil then
-    MySQL.execute("vRP/set_money", {user_id = user_id, wallet = tmp.wallet, bank = tmp.bank})
+    exports.oxmysql:execute("UPDATE vrp_user_moneys SET wallet = ?, bank = ? WHERE user_id = ?", {tmp.wallet, tmp.bank, user_id})
   end
 end)
 
@@ -166,7 +160,7 @@ end)
 AddEventHandler("vRP:save", function()
   for k,v in pairs(vRP.user_tmp_tables) do
     if v.wallet ~= nil and v.bank ~= nil then
-      MySQL.execute("vRP/set_money", {user_id = k, wallet = v.wallet, bank = v.bank})
+      exports.oxmysql:execute("UPDATE vrp_user_moneys SET wallet = ?, bank = ? WHERE user_id = ?", {v.wallet, v.bank, k})
     end
   end
 end)

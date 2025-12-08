@@ -56,7 +56,7 @@ AddEventHandler("LSC:finished", function(veh)
 	local source = source
 	local user_id = vRP.getUserId(source)
 	if user_id then
-		MySQL.execute("vRPls/update_vehicle_modifications", {user_id = user_id, vehicle = veh.model, modifications = json.encode({color = veh.color, extraColor = veh.extracolor, neon = veh.neon, neonColor = veh.neoncolor, xenonColor = veh.xenoncolor, smokeColor = veh.smokecolor, wheelType = veh.wheeltype, bulletProofTyres = veh.bulletProofTyres, windowTint = veh.windowtint, plateIndex = veh.plateindex, mods = veh.mods})})
+		exports.oxmysql:execute("UPDATE vrp_user_vehicles SET modifications = ? WHERE user_id = ? AND vehicle = ?", {json.encode({color = veh.color, extraColor = veh.extracolor, neon = veh.neon, neonColor = veh.neoncolor, xenonColor = veh.xenoncolor, smokeColor = veh.smokecolor, wheelType = veh.wheeltype, bulletProofTyres = veh.bulletProofTyres, windowTint = veh.windowtint, plateIndex = veh.plateindex, mods = veh.mods}), user_id, veh.model})
 	end
 end)
 
@@ -65,7 +65,7 @@ AddEventHandler("LSC:applyModifications", function (model, vehicle)
 	local source = source
 	local user_id = vRP.getUserId(source)
 	if model and vehicle and user_id then
-		local rows = MySQL.query("vRPls/get_vehicle_modifications", {user_id = user_id, vehicle = model}, function(rows, affected) 
+		exports.oxmysql:fetch("SELECT modifications FROM vrp_user_vehicles WHERE user_id = ? AND vehicle = ?", {user_id, model}, function(rows)
 			if rows ~= nil then 
 				if #rows > 0 then
 					local modifications = json.decode(rows[1].modifications)

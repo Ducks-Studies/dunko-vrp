@@ -10,25 +10,16 @@ local sanitizes = module("cfg/sanitizes")
 -- init sql
 
 
-MySQL.createCommand("vRP/get_user_identity","SELECT * FROM vrp_user_identities WHERE user_id = @user_id")
-MySQL.createCommand("vRP/init_user_identity","INSERT IGNORE INTO vrp_user_identities(user_id,registration,phone,firstname,name,age) VALUES(@user_id,@registration,@phone,@firstname,@name,@age)")
-MySQL.createCommand("vRP/update_user_identity","UPDATE vrp_user_identities SET firstname = @firstname, name = @name, age = @age, registration = @registration, phone = @phone WHERE user_id = @user_id")
-MySQL.createCommand("vRP/get_userbyreg","SELECT user_id FROM vrp_user_identities WHERE registration = @registration")
-MySQL.createCommand("vRP/get_userbyphone","SELECT user_id FROM vrp_user_identities WHERE phone = @phone")
-
-
-
 -- api
 
 -- cbreturn user identity
 function vRP.getUserIdentity(user_id, cbr)
-    local task = Task(cbr)
     if cbr then 
-        MySQL.query("vRP/get_user_identity", {user_id = user_id}, function(rows, affected)
+        exports.oxmysql:fetch("SELECT * FROM vrp_user_identities WHERE user_id = ?", {user_id}, function(rows)
             if #rows > 0 then 
-              task({rows[1]})
+              cbr(rows[1])
             else 
-               task({})
+               cbr(nil)
             end
         end)
     else 
@@ -38,26 +29,22 @@ end
 
 -- cbreturn user_id by registration or nil
 function vRP.getUserByRegistration(registration, cbr)
-  local task = Task(cbr)
-
-  MySQL.query("vRP/get_userbyreg", {registration = registration or ""}, function(rows, affected)
+  exports.oxmysql:fetch("SELECT user_id FROM vrp_user_identities WHERE registration = ?", {registration or ""}, function(rows)
     if #rows > 0 then
-      task({rows[1].user_id})
+      cbr(rows[1].user_id)
     else
-      task()
+      cbr(nil)
     end
   end)
 end
 
 -- cbreturn user_id by phone or nil
 function vRP.getUserByPhone(phone, cbr)
-  local task = Task(cbr)
-
-  MySQL.query("vRP/get_userbyphone", {phone = phone or ""}, function(rows, affected)
+  exports.oxmysql:fetch("SELECT user_id FROM vrp_user_identities WHERE phone = ?", {phone or ""}, function(rows)
     if #rows > 0 then
-      task({rows[1].user_id})
+      cbr(rows[1].user_id)
     else
-      task()
+      cbr(nil)
     end
   end)
 end
@@ -121,13 +108,13 @@ AddEventHandler("vRP:playerJoin",function(user_id,source,name,last_login)
     if identity == nil then
       vRP.generateRegistrationNumber(function(registration)
         vRP.generatePhoneNumber(function(phone)
-          MySQL.execute("vRP/init_user_identity", {
-            user_id = user_id,
-            registration = registration,
-            phone = phone,
-            firstname = cfg.random_first_names[math.random(1,#cfg.random_first_names)],
-            name = cfg.random_last_names[math.random(1,#cfg.random_last_names)],
-            age = math.random(25,40)
+          exports.oxmysql:execute("INSERT IGNORE INTO vrp_user_identities(user_id,registration,phone,firstname,name,age) VALUES(?, ?, ?, ?, ?, ?)", {
+            user_id,
+            registration,
+            phone,
+            cfg.random_first_names[math.random(1,#cfg.random_first_names)],
+            cfg.random_last_names[math.random(1,#cfg.random_last_names)],
+            math.random(25,40)
           })
         end)
       end)
@@ -155,13 +142,13 @@ local function ch_identity(player,choice)
                   vRP.generateRegistrationNumber(function(registration)
                     vRP.generatePhoneNumber(function(phone)
 
-                      MySQL.execute("vRP/update_user_identity", {
-                        user_id = user_id,
-                        firstname = firstname,
-                        name = name,
-                        age = age,
-                        registration = registration,
-                        phone = phone
+                      exports.oxmysql:execute("UPDATE vrp_user_identities SET firstname = ?, name = ?, age = ?, registration = ?, phone = ? WHERE user_id = ?", {
+                        firstname,
+                        name,
+                        age,
+                        registration,
+                        phone,
+                        user_id
                       })
 
                       -- update client registration
@@ -206,7 +193,7 @@ local function build_client_cityhall(source) -- build the city hall area/marker/
     local x,y,z = table.unpack(cfg.city_hall)
     vRPclient.addMarker(source,{x,y,z-1,0.7,0.7,0.5,0,255,125,125,150})
 
-    vRP.setArea(source,"vRP:cityhall",x,y,z,1,1.5,cityhall_enter,cityhall_leave)
+    vRP.setArea(source,"vRP:cityhall",x,y,y,1,1.5,cityhall_enter,cityhall_leave)
   end
 end
 
